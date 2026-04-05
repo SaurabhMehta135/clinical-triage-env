@@ -2,27 +2,131 @@ name: clinical-triage-env
 version: "1.0.0"
 description: >
   Emergency department triage decision support environment.
-  An AI agent reads patient intake notes and assigns urgency levels,
-  identifies critical clinical flags, and recommends dispositions.
+  An AI agent reads patient intake notes and assigns urgency 
+  levels, identifies critical clinical flags, and recommends 
+  dispositions. Features 3 difficulty levels, partial credit 
+  rewards, safety penalties, and episode-level trajectory tracking.
 domain: healthcare
+author: Saurabh135
+tags:
+  - openenv
+  - healthcare
+  - emergency-medicine
+  - medical-ai
+  - reinforcement-learning
+  - agent-evaluation
+
 tasks:
   - name: basic_triage
     difficulty: easy
     max_steps: 5
     score_range: [0.0, 1.0]
+    description: "Clear-cut triage cases with obvious diagnoses"
+    expected_score_range: [0.80, 0.90]
+    
   - name: critical_flags
     difficulty: medium
     max_steps: 5
     score_range: [0.0, 1.0]
+    description: "Critical findings hidden in verbose patient notes"
+    expected_score_range: [0.55, 0.70]
+    
   - name: complex_multisystem
     difficulty: hard
     max_steps: 5
     score_range: [0.0, 1.0]
+    description: "Complex multisystem cases requiring deep reasoning"
+    expected_score_range: [0.30, 0.50]
+
 observation_space:
   type: object
-  fields: [patient_id, note, vitals, arrival_mode, chief_complaint,
-           step_number, previous_actions, time_elapsed_minutes]
+  fields:
+    - name: patient_id
+      type: string
+      description: Unique case identifier
+    - name: note
+      type: string
+      description: Full ED triage note with medical abbreviations
+    - name: vitals
+      type: object
+      description: HR, BP, SpO2, Temperature, Respiratory Rate
+    - name: arrival_mode
+      type: string
+      enum: [ambulance, walk-in, transfer]
+    - name: chief_complaint
+      type: string
+      description: Patient primary complaint
+    - name: step_number
+      type: integer
+      description: Current step in episode
+    - name: previous_actions
+      type: array
+      description: History of agent actions this episode
+    - name: time_elapsed_minutes
+      type: integer
+      description: Episode time tracking
+
 action_space:
   type: object
-  fields: [esi_level, complaint_category, critical_flags, disposition, reasoning]
-tags: [healthcare, triage, nlp, decision-support, openenv]
+  fields:
+    - name: esi_level
+      type: integer
+      enum: [1, 2, 3, 4, 5]
+      description: Emergency Severity Index (1=immediate, 5=non-urgent)
+    - name: complaint_category
+      type: string
+      enum: [cardiac, respiratory, neurological, trauma, psychiatric, general]
+    - name: critical_flags
+      type: array
+      items:
+        enum: [chest_pain, stroke_symptoms, sepsis, altered_mental_status,
+               respiratory_failure, hemorrhage, anaphylaxis, overdose,
+               cardiac_arrest, thunderclap_headache]
+    - name: disposition
+      type: string
+      enum: [admit_icu, admit_ward, observe, discharge, refer_specialist]
+    - name: reasoning
+      type: string
+      description: Clinical reasoning (min 20 words for hard task)
+
+reward:
+  type: float
+  range: [0.0, 1.0]
+  description: >
+    Weighted combination of ESI accuracy, category match, 
+    critical flags F1 score, disposition accuracy, and 
+    reasoning quality (hard task only). Includes safety 
+    penalties for dangerous undertriage decisions.
+
+episode_reward:
+  type: float
+  range: [0.0, 1.0]
+  description: >
+    Composite score: 70% average reward + 20% consistency 
+    score + 10% completion bonus.
+
+endpoints:
+  - path: /reset
+    method: POST
+    description: Reset environment and return initial observation
+  - path: /step
+    method: POST
+    description: Submit triage action and receive reward
+  - path: /state
+    method: GET
+    description: Get current environment state
+  - path: /health
+    method: GET
+    description: Health check
+  - path: /episode
+    method: GET
+    description: Current episode statistics and trajectory
+  - path: /metadata
+    method: GET
+    description: Environment metadata
+  - path: /schema
+    method: GET
+    description: Action and observation schemas
+  - path: /mcp
+    method: POST
+    description: MCP JSON-RPC endpoint
