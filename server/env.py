@@ -28,12 +28,7 @@ def _load_cases() -> list[dict[str, Any]]:
 
 
 class ClinicalTriageEnv:
-    """Stateful clinical triage environment.
-
-    An episode consists of iterating through a set of patient cases
-    for a given task.  The agent receives an observation (patient note
-    + vitals), submits a ``TriageAction``, and receives a ``TriageReward``.
-    """
+    """Stateful clinical triage environment."""
 
     def __init__(self, task_name: str = "basic_triage") -> None:
         self.task_name = task_name
@@ -69,13 +64,18 @@ class ClinicalTriageEnv:
             time_elapsed_minutes=self.current_step * 3,  # ~3 min per case
         )
 
+    def _check_trajectory_improvement(self) -> bool:
+        if len(self.episode_rewards) < 2:
+            return False
+        mid = len(self.episode_rewards) // 2
+        first_half = sum(self.episode_rewards[:mid]) / mid
+        second_half = sum(self.episode_rewards[mid:]) / (len(self.episode_rewards) - mid)
+        return second_half > first_half
+
     # ── public API ────────────────────────────────────────────────
 
     def reset(self, task_name: str | None = None) -> TriageObservation:
-        """Reset the environment, optionally switching tasks.
-
-        Returns the first observation.
-        """
+        """Reset the environment, optionally switching tasks."""
         if task_name is not None and task_name != self.task_name:
             self.task_name = task_name
             self.task_config = load_task(task_name)
@@ -92,19 +92,7 @@ class ClinicalTriageEnv:
     def step(
         self, action: TriageAction
     ) -> tuple[TriageObservation, TriageReward, bool, dict[str, Any]]:
-        """Process an agent action and advance the environment.
-
-        Returns
-        -------
-        observation : TriageObservation
-            The next patient case (or the last one if done).
-        reward : TriageReward
-            Graded reward for the submitted action.
-        done : bool
-            ``True`` when all cases or max steps are exhausted.
-        info : dict
-            Additional metadata (case_id, step, cumulative stats).
-        """
+        """Process an agent action and advance the environment."""
         if self._done:
             obs = self._build_observation()
             reward = TriageReward(
@@ -119,8 +107,19 @@ class ClinicalTriageEnv:
 
         # Grade the action
         case = self.cases[self.current_case_idx]
-        ground_truth = case["ground_truth"]
-        reward = compute_reward(action, ground_truth)
+        
+        # Inject case_id into ground_truth for compute_reward reasoning match
+        ground_truth = case["ground_truth"].copy()
+        ground_truth["case_id"] = case["id"]
+        
+        task_diff = self.task_config.get("difficulty", "easy")
+        
+        reward = compute_reward(
+            action=action, 
+            ground_truth=ground_truth,
+            task_difficulty=task_diff,
+            episode_rewards=self.episode_rewards
+        )
 
         # Record history
         self.history.append(
@@ -158,14 +157,28 @@ class ClinicalTriageEnv:
             )
             obs = self._build_observation()
 
+        # Build info dict with tracking elements requested
         info: dict[str, Any] = {
             "case_id": case["id"],
+            "task": self.task_name,
             "step": self.current_step,
             "cumulative_reward": round(
                 sum(self.episode_rewards) / len(self.episode_rewards), 4
             ),
             "reward_breakdown": reward.breakdown,
+            "reasoning_score": reward.breakdown.get("reasoning", None),
+            "trajectory_bonus": reward.breakdown.get("trajectory_bonus", 0.0),
+            "cases_remaining": len(self.cases) - self.current_case_idx if not done else 0
         }
+        
+        if done:
+            info["episode_summary"] = {
+                "total_cases": len(self.cases),
+                "avg_reward": sum(self.episode_rewards) / len(self.episode_rewards) if self.episode_rewards else 0.0,
+                "best_case": max(self.episode_rewards) if self.episode_rewards else 0.0,
+                "worst_case": min(self.episode_rewards) if self.episode_rewards else 0.0,
+                "trajectory_improved": self._check_trajectory_improvement()
+            }
 
         return obs, reward, done, info
 

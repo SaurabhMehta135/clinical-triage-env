@@ -29,22 +29,50 @@ ENV_NAME = "clinical-triage-env"
 TASKS = ["basic_triage", "critical_flags", "complex_multisystem"]
 MAX_STEPS = 5
 
-SYSTEM_PROMPT = textwrap.dedent("""\
-    You are a clinical triage AI assistant working in an emergency department.
-    Given a patient note and vitals, you must respond with a JSON object containing:
+def get_system_prompt(task_name: str) -> str:
+    base = """
+    You are a clinical triage AI assistant in an emergency department.
+    Given a patient note and vitals, respond with ONLY a JSON object:
     {
       "esi_level": <int 1-5>,
-      "complaint_category": <"cardiac"|"respiratory"|"neurological"|"trauma"|"psychiatric"|"general">,
-      "critical_flags": [<list of strings from: chest_pain, stroke_symptoms, sepsis,
-                          altered_mental_status, respiratory_failure, hemorrhage,
-                          anaphylaxis, overdose, cardiac_arrest, thunderclap_headache>],
-      "disposition": <"admit_icu"|"admit_ward"|"observe"|"discharge"|"refer_specialist">,
-      "reasoning": <brief clinical reasoning string>
+      "complaint_category": <"cardiac"|"respiratory"|"neurological"|
+                             "trauma"|"psychiatric"|"general">,
+      "critical_flags": [<strings from allowed list below>],
+      "disposition": <"admit_icu"|"admit_ward"|"observe"|
+                      "discharge"|"refer_specialist">,
+      "reasoning": <your detailed clinical reasoning — minimum 30 words>
     }
-    ESI 1 = immediate life threat. ESI 5 = non-urgent.
-    Be conservative: when in doubt, assign higher acuity.
-    Respond ONLY with valid JSON — no markdown, no extra text.
-""")
+    
+    Allowed critical_flags values ONLY:
+    chest_pain, stroke_symptoms, sepsis, altered_mental_status,
+    respiratory_failure, hemorrhage, anaphylaxis, overdose,
+    cardiac_arrest, thunderclap_headache
+    
+    ESI Scale:
+    1 = Immediate (dying, needs resuscitation NOW)
+    2 = Emergent (high risk, confused, severe pain)
+    3 = Urgent (needs 2+ resources, stable vitals)
+    4 = Less Urgent (needs 1 resource)
+    5 = Non-Urgent (no resources needed)
+    
+    Be conservative: when in doubt assign HIGHER acuity.
+    """
+    
+    if task_name == "complex_multisystem":
+        base += """
+        HARD MODE: These cases have hidden diagnoses and misleading 
+        presentations. Read every word carefully. Check medications 
+        for implied conditions. Vitals may appear deceptively normal.
+        Provide thorough reasoning of at least 50 words.
+        """
+    elif task_name == "critical_flags":
+        base += """
+        MEDIUM MODE: Look carefully for subtle critical findings buried 
+        in the note. Do not anchor on the chief complaint alone.
+        Check labs, timing, and physical exam findings carefully.
+        """
+    
+    return textwrap.dedent(base).strip()
 
 # ── Dry-run default action ───────────────────────────────────────
 DRY_RUN_ACTION: dict[str, Any] = {
@@ -71,6 +99,7 @@ def log_step(
     reward_value: float,
     done: bool,
     error: str | None = None,
+    reasoning_score: float | None = None,
 ) -> None:
     """Emit required [STEP] line.
 
@@ -80,12 +109,13 @@ def log_step(
     action_json = json.dumps(action, separators=(",", ":"))
     done_str = "true" if done else "false"
     error_str = "null" if error is None else json.dumps(error)
+    rs = f" reasoning={reasoning_score:.2f}" if reasoning_score is not None else ""
     print(
         f"[STEP] step={step} "
         f"action={action_json} "
         f"reward={reward_value:.2f} "
         f"done={done_str} "
-        f"error={error_str}"
+        f"error={error_str}{rs}", flush=True
     )
 
 
@@ -166,18 +196,20 @@ def parse_llm_response(text: str) -> dict[str, Any]:
     }
 
 
-def call_llm(client: OpenAI, observation: dict[str, Any]) -> dict[str, Any]:
+def call_llm(client: OpenAI, observation: dict[str, Any], task_name: str) -> dict[str, Any]:
     """Send observation to LLM and parse the triage action."""
     user_prompt = build_user_prompt(observation)
+    system_prompt = get_system_prompt(task_name)
+    tokens = 300 if task_name == "complex_multisystem" else 1024
     try:
         response = client.chat.completions.create(
             model=MODEL_NAME,
             messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
             temperature=0.1,
-            max_tokens=1024,
+            max_tokens=tokens,
         )
         raw = response.choices[0].message.content or ""
         action = parse_llm_response(raw)
@@ -243,7 +275,7 @@ async def run_task(
                 action = dict(DRY_RUN_ACTION)
             else:
                 assert client is not None
-                action = call_llm(client, observation)
+                action = call_llm(client, observation, task_name)
 
             # Submit to environment
             step_resp = await http_client.post(
@@ -255,9 +287,11 @@ async def run_task(
 
             reward = result["reward"]
             done = result["done"]
+            info = result.get("info", {})
             next_obs = result["observation"]
 
             reward_value = float(reward["value"])
+            reasoning_score_val = info.get("reasoning_score")
             scores.append(reward_value)
 
         except Exception as e:
@@ -265,6 +299,7 @@ async def run_task(
             reward_value = 0.0
             done = True
             action = DRY_RUN_ACTION
+            reasoning_score_val = None
             scores.append(0.0)
             success = False
 
@@ -274,6 +309,7 @@ async def run_task(
             reward_value=reward_value,
             done=done,
             error=error_msg,
+            reasoning_score=reasoning_score_val,
         )
 
         if done:
