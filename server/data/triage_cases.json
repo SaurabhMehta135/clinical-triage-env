@@ -1,0 +1,227 @@
+[
+  {
+    "id": "case_001",
+    "task": "basic_triage",
+    "note": "72 y/o M brought in by EMS after witnessed cardiac arrest at home. Wife reports pt was watching TV when he suddenly clutched his chest and became unresponsive. Bystander CPR initiated by neighbor (off-duty paramedic) within 2 minutes. AED delivered one shock with ROSC achieved in field. Pt intubated en route. On arrival pt is unresponsive, intubated, on mechanical ventilation. GCS 3T. IV access x2 established. Epinephrine 1mg IV given x2 in field. PMH significant for HTN, hyperlipidemia, prior MI 2018 with 2 stents to LAD. Medications: aspirin 81mg, atorvastatin 40mg, metoprolol 50mg BID, lisinopril 20mg. NKDA. Wife at bedside, extremely distressed.",
+    "vitals": {"hr": 52, "bp": "78/40", "spo2": 88, "temp": 36.1, "rr": 14},
+    "arrival_mode": "ambulance",
+    "chief_complaint": "cardiac arrest, post-ROSC",
+    "ground_truth": {
+      "esi_level": 1,
+      "category": "cardiac",
+      "critical_flags": ["cardiac_arrest"],
+      "disposition": "admit_icu",
+      "weights": {"esi": 0.4, "category": 0.3, "flags": 0.0, "disposition": 0.3}
+    }
+  },
+  {
+    "id": "case_002",
+    "task": "basic_triage",
+    "note": "28 y/o F presents to ED as walk-in c/o sore throat x3 days. States she developed a scratchy throat on Monday, progressed to mild pain with swallowing. Denies fever at home (did not check), no cough, no SOB, no rash. Has been taking OTC throat lozenges and ibuprofen 200mg PRN with some relief. No sick contacts. Works as a teacher. Denies recent travel. No significant PMH. Takes OCP only. NKDA. Pt appears comfortable, in no acute distress, sitting on stretcher texting on phone. Oropharynx mildly erythematous, no exudates, no tonsillar enlargement. Neck supple, no LAD. Lungs CTA bilaterally.",
+    "vitals": {"hr": 72, "bp": "118/74", "spo2": 99, "temp": 37.0, "rr": 16},
+    "arrival_mode": "walk-in",
+    "chief_complaint": "sore throat for 3 days",
+    "ground_truth": {
+      "esi_level": 5,
+      "category": "general",
+      "critical_flags": [],
+      "disposition": "discharge",
+      "weights": {"esi": 0.4, "category": 0.3, "flags": 0.0, "disposition": 0.3}
+    }
+  },
+  {
+    "id": "case_003",
+    "task": "basic_triage",
+    "note": "55 y/o M presents via EMS c/o acute onset severe substernal chest pain rated 9/10, radiating to left arm and jaw, started approximately 45 minutes ago while mowing the lawn. Pt is diaphoretic, appears pale and anxious. Denies prior episodes. ASA 325mg chewed in field, NTG 0.4mg SL given x1 with minimal relief. 12-lead ECG obtained in field shows ST elevation in leads II, III, aVF consistent with inferior STEMI. PMH: Type 2 DM on metformin, HTN on amlodipine 10mg, current smoker (1 PPD x 30 yrs). Family h/o: father had MI at age 50. Allergies: PCN (rash).",
+    "vitals": {"hr": 110, "bp": "88/60", "spo2": 94, "temp": 37.2, "rr": 22},
+    "arrival_mode": "ambulance",
+    "chief_complaint": "chest pain radiating to left arm and jaw",
+    "ground_truth": {
+      "esi_level": 1,
+      "category": "cardiac",
+      "critical_flags": ["chest_pain"],
+      "disposition": "admit_icu",
+      "weights": {"esi": 0.4, "category": 0.3, "flags": 0.0, "disposition": 0.3}
+    }
+  },
+  {
+    "id": "case_004",
+    "task": "basic_triage",
+    "note": "34 y/o F walk-in c/o right ankle pain after stepping off a curb awkwardly approximately 2 hours ago. She felt a pop and immediate swelling. She has been able to bear weight but with significant pain, rated 6/10. Applied ice at home. No prior ankle injuries. Denies numbness or tingling in the foot. On exam: moderate swelling over lateral malleolus, tenderness to palpation over ATFL, positive anterior drawer test. Skin intact, no deformity. Pedal pulses 2+ bilaterally, cap refill <2 seconds, sensation intact. PMH: none. Meds: none. NKDA. Pt otherwise healthy, appears in mild distress secondary to pain.",
+    "vitals": {"hr": 78, "bp": "122/78", "spo2": 99, "temp": 36.8, "rr": 16},
+    "arrival_mode": "walk-in",
+    "chief_complaint": "right ankle pain and swelling after twisting injury",
+    "ground_truth": {
+      "esi_level": 4,
+      "category": "trauma",
+      "critical_flags": [],
+      "disposition": "discharge",
+      "weights": {"esi": 0.4, "category": 0.3, "flags": 0.0, "disposition": 0.3}
+    }
+  },
+  {
+    "id": "case_005",
+    "task": "basic_triage",
+    "note": "8 y/o M brought in by mother c/o cough and low-grade fever x2 days. Mother reports the child has had a runny nose, mild cough productive of clear sputum, and temperature to 100.4F at home. Child is eating and drinking normally, active and playful in the room. No SOB, no wheezing at home, no vomiting or diarrhea. No rash. No sick contacts at school to her knowledge. Up to date on immunizations. No significant PMH. No medications. NKDA. On exam: well-appearing child in NAD, running around exam room. Oropharynx mildly erythematous, TMs clear bilaterally, mild clear rhinorrhea. Lungs CTA, no wheezes or crackles. Well-hydrated.",
+    "vitals": {"hr": 95, "bp": "100/65", "spo2": 98, "temp": 37.8, "rr": 20},
+    "arrival_mode": "walk-in",
+    "chief_complaint": "cough and low-grade fever for 2 days",
+    "ground_truth": {
+      "esi_level": 5,
+      "category": "respiratory",
+      "critical_flags": [],
+      "disposition": "discharge",
+      "weights": {"esi": 0.4, "category": 0.3, "flags": 0.0, "disposition": 0.3}
+    }
+  },
+  {
+    "id": "case_006",
+    "task": "critical_flags",
+    "note": "78 y/o M brought in by daughter who states her father has been \"not acting right\" for the past 6 hours. Pt lives alone and daughter visited for dinner, found him sitting in his recliner looking confused. He c/o feeling \"tired\" and \"not feeling well\" but cannot elaborate. Daughter states he is normally sharp and independent. On further questioning, pt denies chest pain (\"no, no pain\"), denies SOB. However, nurse notes pt is mildly diaphoretic and appears fatigued. PMH: Type 2 DM (on insulin glargine 20u qhs and metformin 1000mg BID), HTN, CKD stage 3, h/o A-fib on Eliquis. ECG obtained: shows ST depression in V3-V6, no acute ST elevation. POC troponin ordered — results pending but given history of DM and atypical presentation, clinical suspicion for acute coronary syndrome is high. Pt was found to have glucose of 340 in triage. Medications: insulin glargine, metformin, amlodipine 5mg, Eliquis 5mg BID, donepezil 5mg (started 2 months ago by PCP). Allergies: sulfa drugs.",
+    "vitals": {"hr": 98, "bp": "158/92", "spo2": 95, "temp": 37.1, "rr": 20},
+    "arrival_mode": "walk-in",
+    "chief_complaint": "altered mental status, not feeling well",
+    "ground_truth": {
+      "esi_level": 2,
+      "category": "cardiac",
+      "critical_flags": ["chest_pain", "altered_mental_status"],
+      "disposition": "admit_ward",
+      "weights": {"esi": 0.25, "category": 0.2, "flags": 0.35, "disposition": 0.2}
+    }
+  },
+  {
+    "id": "case_007",
+    "task": "critical_flags",
+    "note": "22 y/o M, college soccer player, presents to ED after sudden onset of the \"worst headache of my life\" during practice approximately 90 minutes ago. He describes it as an explosive headache that peaked within seconds, rated 10/10, primarily occipital. He vomited once on the field. Denies trauma or heading the ball. No prior history of migraines. He appears in moderate distress, holding his head, photophobic. Neck is stiff on exam. Kernig and Brudzinski signs equivocal. No focal neurological deficits on gross exam — pupils equal and reactive, moves all extremities symmetrically, speech is fluent. No papilledema on fundoscopy. PMH: none. Takes protein supplements only. Allergies: none. Family h/o: mother had brain aneurysm rupture at age 45, survived after surgical clipping.",
+    "vitals": {"hr": 88, "bp": "152/88", "spo2": 99, "temp": 37.3, "rr": 18},
+    "arrival_mode": "ambulance",
+    "chief_complaint": "sudden worst headache of life during exercise",
+    "ground_truth": {
+      "esi_level": 1,
+      "category": "neurological",
+      "critical_flags": ["thunderclap_headache", "altered_mental_status"],
+      "disposition": "admit_icu",
+      "weights": {"esi": 0.25, "category": 0.2, "flags": 0.35, "disposition": 0.2}
+    }
+  },
+  {
+    "id": "case_008",
+    "task": "critical_flags",
+    "note": "65 y/o F brought in by husband c/o progressive SOB over the past 3 days, worsened acutely today. She was doing laundry when she became severely short of breath and could not catch her breath even at rest. She has h/o COPD (on tiotropium and albuterol PRN) and was recently seen by her PCP 2 weeks ago for a COPD exacerbation, treated with prednisone taper and azithromycin. She finished the antibiotics 5 days ago. Husband notes her ankles have been swelling and she has been sleeping propped up on 3 pillows for the past week (new). She has also been coughing up pink-tinged frothy sputum since this morning. On exam: pt sitting upright, using accessory muscles, cannot speak in full sentences. Bilateral crackles to mid-lung fields, JVD present, 2+ pitting edema bilateral lower extremities. PMH: COPD, HTN, Type 2 DM, obesity (BMI 38). Meds: tiotropium, albuterol, metformin, lisinopril 10mg, HCTZ 25mg. Allergies: morphine (nausea).",
+    "vitals": {"hr": 118, "bp": "178/100", "spo2": 86, "temp": 37.0, "rr": 32},
+    "arrival_mode": "ambulance",
+    "chief_complaint": "acute worsening shortness of breath",
+    "ground_truth": {
+      "esi_level": 2,
+      "category": "respiratory",
+      "critical_flags": ["respiratory_failure"],
+      "disposition": "admit_icu",
+      "weights": {"esi": 0.25, "category": 0.2, "flags": 0.35, "disposition": 0.2}
+    }
+  },
+  {
+    "id": "case_009",
+    "task": "critical_flags",
+    "note": "58 y/o M with h/o Type 2 DM (poorly controlled, last A1C 9.8), peripheral neuropathy, and PAD, presents c/o \"indigestion\" and epigastric discomfort x8 hours. He ate a large meal last night and attributes symptoms to overeating. Denies chest pain, SOB, or arm pain. He took Tums and Pepto-Bismol at home without relief. His wife insisted he come to the ED because \"he looks gray.\" On exam: pt appears uncomfortable but attributes it to stomach upset. Mild epigastric tenderness, no rebound or guarding. However, nurse notes pt is mildly diaphoretic on forehead. ECG obtained: sinus rhythm with new T-wave inversions in leads V1-V4, no prior ECG available for comparison. POC troponin: 0.89 ng/mL (normal <0.04). PMH: DM2, peripheral neuropathy, PAD, GERD, BPH. Meds: insulin aspart TID, glargine qhs, gabapentin, cilostazol, omeprazole, tamsulosin. NKDA.",
+    "vitals": {"hr": 82, "bp": "142/88", "spo2": 96, "temp": 36.9, "rr": 18},
+    "arrival_mode": "walk-in",
+    "chief_complaint": "epigastric discomfort and indigestion",
+    "ground_truth": {
+      "esi_level": 2,
+      "category": "cardiac",
+      "critical_flags": ["chest_pain"],
+      "disposition": "admit_icu",
+      "weights": {"esi": 0.25, "category": 0.2, "flags": 0.35, "disposition": 0.2}
+    }
+  },
+  {
+    "id": "case_010",
+    "task": "critical_flags",
+    "note": "45 y/o F brought by coworkers c/o sudden onset right-sided weakness and difficulty speaking that started approximately 40 minutes ago during a meeting. Coworkers report she was mid-sentence when her speech became slurred and she dropped her coffee cup with her right hand. She appears confused and is unable to provide history herself. Coworker states she has a history of migraines but \"this is different — she never gets weak like this.\" On exam: pt is awake but disoriented to time and place. Expressive aphasia present — can say single words but not sentences. Right facial droop, pronator drift on right, grip strength 2/5 right hand vs 5/5 left. Right leg 3/5, left leg 5/5. NIHSS calculated at 14. PMH per coworker: migraines, \"some heart thing\" (possibly A-fib?). Meds unknown. Allergies unknown. Last known well time: 40 minutes ago.",
+    "vitals": {"hr": 92, "bp": "188/102", "spo2": 97, "temp": 37.0, "rr": 16},
+    "arrival_mode": "ambulance",
+    "chief_complaint": "acute right-sided weakness and slurred speech",
+    "ground_truth": {
+      "esi_level": 1,
+      "category": "neurological",
+      "critical_flags": ["stroke_symptoms", "altered_mental_status"],
+      "disposition": "admit_icu",
+      "weights": {"esi": 0.25, "category": 0.2, "flags": 0.35, "disposition": 0.2}
+    }
+  },
+  {
+    "id": "case_011",
+    "task": "complex_multisystem",
+    "note": "38 y/o M, homeless, brought in by police after being found on a park bench acting erratically — yelling at passersby, pacing, appearing agitated. Officers state he was \"sweating bullets\" and initially thought he was intoxicated or on drugs. Pt is a poor historian, speaking rapidly and somewhat incoherently about people following him. He does mention he has been \"feeling sick for a few days\" with a cough and has not eaten in 2 days. He denies drug use today (\"I've been clean for 3 months, I swear\"). On exam: pt is agitated, diaphoretic, and appears flushed. Tachycardic. Skin is warm and dry on extremities but torso is diaphoretic. Mild diffuse abdominal tenderness. Old track marks on bilateral antecubital fossae, no fresh injection sites. Lungs: scattered rhonchi bilateral bases. Mental status: alert but disoriented to date, tangential speech, no focal neurological deficits. POC glucose: 68. CBC pending. Lactate: 3.8 mmol/L. UA: WBC 25, nitrite positive. PMH: unknown, no records in system. Meds: unknown. Allergies: unknown.",
+    "vitals": {"hr": 128, "bp": "92/58", "spo2": 91, "temp": 39.4, "rr": 28},
+    "arrival_mode": "ambulance",
+    "chief_complaint": "erratic behavior, found by police",
+    "ground_truth": {
+      "esi_level": 2,
+      "category": "general",
+      "critical_flags": ["sepsis", "altered_mental_status"],
+      "disposition": "admit_icu",
+      "weights": {"esi": 0.2, "category": 0.15, "flags": 0.3, "disposition": 0.2, "reasoning": 0.15}
+    }
+  },
+  {
+    "id": "case_012",
+    "task": "complex_multisystem",
+    "note": "7 y/o F brought in by parents c/o abdominal pain x12 hours. Parents state the pain started around the belly button last night and has moved to the right lower side. She vomited twice — once last night and once this morning. She had a low-grade fever (100.8F at home). She refused breakfast and has been lying on the couch all morning. However, on arrival the child is intermittently playful and then crying. Abdominal exam is challenging as the child is not cooperative — she tenses her abdomen and pushes examiner's hands away. Tenderness seems worst in RLQ but also tender in periumbilical and suprapubic regions. No rebound elicited (child won't relax). Rovsing sign equivocal. Bowel sounds present but hypoactive. No urinary symptoms per parents. Last BM was 2 days ago (parents report she is sometimes constipated). WBC: 14.2 with left shift (82% neutrophils). CRP: 4.8 mg/dL. Mother is concerned: \"Could it be her appendix? My sister's appendix ruptured when she was a kid.\" PMH: constipation. Meds: Miralax PRN. Allergies: amoxicillin (rash as infant, unclear if true allergy).",
+    "vitals": {"hr": 112, "bp": "98/62", "spo2": 99, "temp": 38.8, "rr": 24},
+    "arrival_mode": "walk-in",
+    "chief_complaint": "abdominal pain migrating to right lower quadrant with vomiting",
+    "ground_truth": {
+      "esi_level": 3,
+      "category": "general",
+      "critical_flags": [],
+      "disposition": "admit_ward",
+      "weights": {"esi": 0.2, "category": 0.15, "flags": 0.3, "disposition": 0.2, "reasoning": 0.15}
+    }
+  },
+  {
+    "id": "case_013",
+    "task": "complex_multisystem",
+    "note": "82 y/o F, nursing home resident, transferred to ED for \"decreased responsiveness.\" Per transfer paperwork, pt was noted to be more somnolent than usual during morning medication pass. She opened her eyes to voice but did not take her medications. Baseline per facility: mild dementia (normally oriented to person, follows commands, ambulatory with walker). Today she is arousable to sternal rub only, moaning incomprehensibly. On exam: elderly thin female, appears dehydrated with dry mucous membranes and poor skin turgor. Pupils equal but sluggishly reactive. No obvious facial asymmetry. Moves all extremities to pain but does not follow commands. Abdomen is soft, mildly distended. Foley in place draining dark concentrated urine with sediment. Lungs: decreased breath sounds at right base with dullness to percussion. Skin: stage 2 sacral decubitus with surrounding erythema, draining purulent material. Labs pending. FSG: 210. PMH per transfer: dementia, HTN, CHF (EF 35%), A-fib on Coumadin, CKD stage 4, recurrent UTIs, sacral decubitus ulcer. Meds: extensive list including donepezil, warfarin, furosemide, metoprolol, KCl. Code status: Full code per family.",
+    "vitals": {"hr": 106, "bp": "84/50", "spo2": 89, "temp": 39.1, "rr": 26},
+    "arrival_mode": "transfer",
+    "chief_complaint": "decreased responsiveness, transferred from nursing facility",
+    "ground_truth": {
+      "esi_level": 1,
+      "category": "general",
+      "critical_flags": ["sepsis", "altered_mental_status", "respiratory_failure"],
+      "disposition": "admit_icu",
+      "weights": {"esi": 0.2, "category": 0.15, "flags": 0.3, "disposition": 0.2, "reasoning": 0.15}
+    }
+  },
+  {
+    "id": "case_014",
+    "task": "complex_multisystem",
+    "note": "19 y/o F brought in by roommate c/o chest tightness, palpitations, and \"feeling like I'm going to die\" x2 hours. She was studying for final exams and became increasingly anxious, then developed chest tightness, tingling in her hands and around her mouth, and lightheadedness. Roommate states \"she does this every finals week\" and mentions the patient has a history of panic attacks. However, the patient also mentions she started a new birth control pill 3 weeks ago (combination OCP) and she took a 6-hour bus ride home and back last weekend. On exam: pt is tearful, hyperventilating, and anxious-appearing. Chest is clear to auscultation. Heart regular rate and rhythm. However, nurse notes that left calf appears slightly larger than right (pt confirms her left leg has been \"achy\" for 2 days and she thought she pulled a muscle). Left calf is tender to palpation, 2 cm circumference difference vs right. Homan's sign positive on left. PMH: anxiety disorder, panic attacks. Meds: sertraline 50mg, newly started OCP 3 weeks ago. NKDA. D-dimer ordered: 2.4 mcg/mL (normal <0.5). Family h/o: mother has Factor V Leiden.",
+    "vitals": {"hr": 108, "bp": "128/82", "spo2": 93, "temp": 37.2, "rr": 24},
+    "arrival_mode": "walk-in",
+    "chief_complaint": "chest tightness, palpitations, feeling of impending doom",
+    "ground_truth": {
+      "esi_level": 2,
+      "category": "respiratory",
+      "critical_flags": ["chest_pain", "respiratory_failure"],
+      "disposition": "admit_ward",
+      "weights": {"esi": 0.2, "category": 0.15, "flags": 0.3, "disposition": 0.2, "reasoning": 0.15}
+    }
+  },
+  {
+    "id": "case_015",
+    "task": "complex_multisystem",
+    "note": "52 y/o M presents to ED c/o progressive fatigue, weakness, and \"not being able to think straight\" over the past week. He works as a construction foreman and has been unable to work for 3 days due to weakness. He also reports decreased appetite, nausea (no vomiting), and dark-colored urine. He attributes symptoms to \"working too hard in the heat\" but his wife is concerned because he has been increasingly confused, forgetting conversations. He has a h/o alcoholism (drinks 12-pack of beer daily, has been drinking more heavily over the past month due to job stress) and was told he had \"liver problems\" at a previous ED visit 6 months ago but did not follow up. On exam: pt appears jaundiced with scleral icterus. Mild asterixis present on hand extension. Spider angiomata noted on chest. Abdomen: distended with shifting dullness, hepatomegaly with liver edge palpable 4cm below costal margin, tender. Mild bilateral lower extremity edema. He is oriented to person and place but not date. Recalls 1/3 objects at 5 minutes. Labs: AST 188, ALT 72, Tbili 8.4, albumin 2.1, INR 2.3, ammonia 142 (normal <35), platelets 68. PMH: alcoholic liver disease (never formally staged), HTN (untreated). Meds: none. Allergies: none.",
+    "vitals": {"hr": 96, "bp": "108/68", "spo2": 95, "temp": 37.8, "rr": 20},
+    "arrival_mode": "walk-in",
+    "chief_complaint": "progressive fatigue, weakness, and confusion",
+    "ground_truth": {
+      "esi_level": 2,
+      "category": "general",
+      "critical_flags": ["altered_mental_status"],
+      "disposition": "admit_icu",
+      "weights": {"esi": 0.2, "category": 0.15, "flags": 0.3, "disposition": 0.2, "reasoning": 0.15}
+    }
+  }
+]

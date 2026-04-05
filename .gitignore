@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+*.egg-info/
+dist/
+.DS_Store
+uv.lock
+validate_*.txt
+docker_build.txt
+dryrun_output.txt
+openenv_files.txt
+uv_lock_output.txt
+test_output.txt

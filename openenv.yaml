@@ -1,0 +1,28 @@
+name: clinical-triage-env
+version: "1.0.0"
+description: >
+  Emergency department triage decision support environment.
+  An AI agent reads patient intake notes and assigns urgency levels,
+  identifies critical clinical flags, and recommends dispositions.
+domain: healthcare
+tasks:
+  - name: basic_triage
+    difficulty: easy
+    max_steps: 5
+    score_range: [0.0, 1.0]
+  - name: critical_flags
+    difficulty: medium
+    max_steps: 5
+    score_range: [0.0, 1.0]
+  - name: complex_multisystem
+    difficulty: hard
+    max_steps: 5
+    score_range: [0.0, 1.0]
+observation_space:
+  type: object
+  fields: [patient_id, note, vitals, arrival_mode, chief_complaint,
+           step_number, previous_actions, time_elapsed_minutes]
+action_space:
+  type: object
+  fields: [esi_level, complaint_category, critical_flags, disposition, reasoning]
+tags: [healthcare, triage, nlp, decision-support, openenv]
