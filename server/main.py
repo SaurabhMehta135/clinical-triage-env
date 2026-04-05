@@ -109,6 +109,22 @@ async def health() -> dict[str, str]:
     return {"status": "healthy"}
 
 
+@app.get("/episode", response_model=dict)
+async def get_episode_stats():
+    """Get current episode statistics and trajectory information"""
+    return {
+        "task": _env.task_name,
+        "cases_completed": len(_env.tracker.step_rewards),
+        "total_cases": _env.tracker.total_cases,
+        "running_average": _env.tracker.get_running_average(),
+        "trend": _env.tracker.get_trend(),
+        "consistency_score": _env.tracker.get_consistency_score(),
+        "partial_progress": _env.tracker.get_partial_progress_signal(),
+        "step_rewards": _env.tracker.step_rewards,
+        "case_scores": _env.tracker.case_scores
+    }
+
+
 @app.get(
     "/metadata",
     summary="Environment metadata",

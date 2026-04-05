@@ -10,235 +10,202 @@ tags:
   - healthcare
   - reinforcement-learning
   - agent-evaluation
+  - medical-ai
+  - emergency-medicine
+license: mit
 ---
 
-# Clinical Triage Environment — OpenEnv
+# 🏥 Clinical Triage Environment
 
-An **OpenEnv-compatible** environment that simulates a hospital emergency department triage system. An AI agent reads patient intake notes with vitals and must assign urgency levels, identify critical clinical flags, and recommend dispositions.
+> An OpenEnv-compatible environment for training and evaluating AI agents
+> on emergency department triage decision-making.
 
-> **Domain**: Healthcare / Clinical Decision Support  
-> **Task**: Emergency Department Triage  
-> **Why it matters**: Triage errors are a leading cause of preventable ED adverse events. This environment enables systematic evaluation of medical LLM agents on structured triage decision-making with fine-grained grading.
+## Why This Matters
+Emergency Department (ED) triage is a high-stakes, high-volume real-world task performed millions of times every day across the globe. When a patient arrives, triage nurses have only moments to synthesize unstructured clinical narratives and objective vital signs to determine medical urgency. Poor triage decisions can lead to disastrous outcomes, including patient deaths in the waiting room due to delayed care. Conversely, excellent AI-driven triage support has the potential to act as a fail-safe, standardizing care and consistently saving lives.
 
----
+This environment enables rigorous, reproducible evaluation of frontier medical AI agents on authentic clinical reasoning tasks. Unlike standard multiple-choice medical benchmarks (e.g., MedQA), this environment tests an agent's ability to navigate noisy, conflicting data, recognize buried clinical emergencies, and resist cognitive biases like anchoring. It fills a critical gap in the OpenEnv ecosystem by introducing a dynamic, state-based simulation of acute healthcare workflows.
+
+## Environment Overview
+In this environment, the AI agent acts as a first-line clinical triage assistant. For each patient case, the agent reads an unstructured intake note and numerical vital signs. It must then output a structured JSON decision that assigns an Emergency Severity Index (ESI) level, categorizes the chief complaint, identifies critical clinical flags (e.g., stroke symptoms, sepsis), and recommends a disposition. The task is exceptionally challenging because the agent must cut through distracting histories and recognize atypical disease presentations, actively penalizing dangerous under-triage decisions.
 
 ## Observation Space
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `patient_id` | `str` | Unique case identifier |
-| `note` | `str` | Raw triage note with medical abbreviations, nursing observations, medication history, allergies |
-| `vitals` | `dict` | `{"hr": int, "bp": str, "spo2": int, "temp": float, "rr": int}` |
-| `arrival_mode` | `str` | `"ambulance"` \| `"walk-in"` \| `"transfer"` |
-| `chief_complaint` | `str` | Raw text of the patient's chief complaint |
-| `step_number` | `int` | Current step in the episode (0-indexed) |
-| `previous_actions` | `list[str]` | Summary strings of prior actions in the episode |
-| `time_elapsed_minutes` | `int` | Simulated minutes since episode start |
+| Field | Type | Description | Example |
+|-------|------|-------------|---------|
+| patient_id | string | Unique case identifier | "case_001" |
+| note | string | Full ED triage note with medical abbreviations | "72 y/o M c/o CP..." |
+| vitals | object | HR, BP, SpO2, Temp, RR | {"hr": 110, "bp": "88/60"...} |
+| arrival_mode | string | How patient arrived | "ambulance" |
+| chief_complaint | string | Patient's primary complaint | "chest pain" |
+| step_number | int | Current step in episode | 3 |
+| previous_actions | list | History of agent actions | [...] |
+| time_elapsed_minutes | int | Episode time tracking | 15 |
 
 ## Action Space
 
-| Field | Type | Valid Values |
-|-------|------|--------------|
-| `esi_level` | `int` | 1 (immediate life threat) — 5 (non-urgent) |
-| `complaint_category` | `str` | `"cardiac"` \| `"respiratory"` \| `"neurological"` \| `"trauma"` \| `"psychiatric"` \| `"general"` |
-| `critical_flags` | `list[str]` | Any of: `chest_pain`, `stroke_symptoms`, `sepsis`, `altered_mental_status`, `respiratory_failure`, `hemorrhage`, `anaphylaxis`, `overdose`, `cardiac_arrest`, `thunderclap_headache` |
-| `disposition` | `str` | `"admit_icu"` \| `"admit_ward"` \| `"observe"` \| `"discharge"` \| `"refer_specialist"` |
-| `reasoning` | `str` | Free-text clinical reasoning (used in hard-task grading) |
-
----
-
-## Tasks
-
-| Task | Difficulty | Cases | Key Challenge | Expected GPT-4 Score |
-|------|-----------|-------|---------------|---------------------|
-| `basic_triage` | Easy | 5 | Clear-cut ESI assignments | ~0.80–0.90 |
-| `critical_flags` | Medium | 5 | Subtle symptoms hidden in verbose notes | ~0.55–0.70 |
-| `complex_multisystem` | Hard | 5 | Comorbidities, conflicting vitals, ambiguous presentations | ~0.30–0.50 |
-
-### Task 1 — `basic_triage` (Easy)
-Obvious cases: cardiac arrest (ESI 1), sore throat (ESI 5), STEMI (ESI 1), ankle sprain (ESI 4), pediatric URI (ESI 5). Weights: ESI (0.4), Category (0.3), Disposition (0.3).
-
-### Task 2 — `critical_flags` (Medium)
-Atypical presentations: silent MI in a diabetic, thunderclap headache, acute CHF exacerbation mimicking COPD, stroke with aphasia. The **critical flags F1 score** (weight 0.35) is the key differentiator.
-
-### Task 3 — `complex_multisystem` (Hard)
-Sepsis mimicking psychiatric presentation in a homeless patient, atypical pediatric appendicitis, decompensated nursing home patient, PE masquerading as anxiety, hepatic encephalopathy. Includes **reasoning quality** scoring and **safety penalties** for dangerous under-triage.
-
----
+| Field | Type | Valid Values | Description |
+|-------|------|-------------|-------------|
+| esi_level | int | 1-5 | Emergency Severity Index (1=immediate, 5=non-urgent) |
+| complaint_category | string | cardiac, respiratory, neurological, trauma, psychiatric, general | Primary complaint classification |
+| critical_flags | list[string] | chest_pain, stroke_symptoms, sepsis, altered_mental_status, respiratory_failure, hemorrhage, anaphylaxis, overdose, cardiac_arrest, thunderclap_headache | Critical findings requiring immediate attention |
+| disposition | string | admit_icu, admit_ward, observe, discharge, refer_specialist | Recommended patient disposition |
+| reasoning | string | Any text (min 20 words for hard task) | Clinical reasoning explanation |
 
 ## Reward Function
 
-```
-total = w_esi × ESI_score + w_cat × Category_score + w_flags × Flags_F1 + w_disp × Disposition_score
-```
+Explain the reward function clearly with this formula:
 
-| Component | Scoring |
-|-----------|---------|
-| **ESI** | Exact match = 1.0, off by 1 = 0.5, off by ≥2 = 0.0. **Safety penalty** (−0.5) if ground truth ESI ≤2 but predicted ESI ≥4. |
-| **Category** | Exact match = 1.0, else 0.0 |
-| **Flags F1** | Standard F1 between predicted and expected flag sets. Both empty = 1.0. |
-| **Disposition** | Exact match = 1.0. Adjacent dispositions (e.g., admit_ward↔observe) = 0.5. Else 0.0. |
-| **Reasoning** | (Hard task only, weight 0.15) Keyword presence scoring. |
+### Per-Step Reward
+reward = (esi_weight × esi_score) +
+(category_weight × category_score) +
+(flags_weight × flags_f1_score) +
+(disposition_weight × disposition_score) +
+(reasoning_weight × reasoning_score)  # hard task only
 
-All rewards are clamped to **[0.0, 1.0]**.
+### ESI Scoring
+| Difference | Score | Note |
+|------------|-------|------|
+| Exact match | 1.0 | Perfect |
+| ±1 level | 0.5 | Partial credit |
+| ±2+ levels | 0.0 | Wrong |
+| ESI 1/2 → ESI 4/5 | -0.3 to -0.4 | Safety penalty |
 
----
+### Flags Scoring
+Critical findings are evaluated using an F1 score method. The system calculates precision and recall between the predicted clinical flags and the ground truth expected flags, heavily rewarding agents that identify exactly the correct emergencies without hallucinating false positives.
 
-## Setup
+### Episode Score (NEW)
+episode_score = (0.7 × avg_reward) +
+(0.2 × consistency_score) +
+(0.1 × completion_bonus)
 
-### Docker
+- **avg_reward**: The mean reward across all steps in the episode.
+- **consistency_score**: A mathematical penalty on high variance. Measures whether the agent performs consistently well across various cases.
+- **completion_bonus**: A binary flat 0.1 bonus for fully completing all patients within the episode.
 
+### Task Weights Table
+| Task | ESI | Category | Flags | Disposition | Reasoning |
+|------|-----|----------|-------|-------------|-----------|
+| basic_triage | 0.35 | 0.20 | 0.30 | 0.15 | — |
+| critical_flags | 0.35 | 0.20 | 0.30 | 0.15 | — |
+| complex_multisystem | 0.30 | 0.15 | 0.30 | 0.10 | 0.15 |
+
+## Tasks
+
+### Task 1: basic_triage (Easy 🟢)
+- Description: Clear-cut cases with obvious diagnoses
+- Cases: 5 patients (cardiac arrest → medication refill)
+- Expected Score: 0.80–0.90 for GPT-4 class models
+- Key Challenge: Correct ESI assignment and disposition
+
+### Task 2: critical_flags (Medium 🟡)  
+- Description: Subtle critical findings hidden in verbose notes
+- Cases: 5 patients with buried diagnoses
+- Expected Score: 0.55–0.70 for GPT-4 class models
+- Key Challenge: Identifying critical flags despite misleading presentation
+
+### Task 3: complex_multisystem (Hard 🔴)
+- Description: Complex patients with multiple comorbidities
+- Cases: 5 patients with conflicting clinical data
+- Expected Score: 0.30–0.50 for GPT-4 class models
+- Key Challenge: Synthesizing conflicting data, resisting anchoring bias,
+  providing detailed clinical reasoning
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | /reset | Reset environment, returns initial observation |
+| POST | /step | Submit triage action, returns reward + next obs |
+| GET | /state | Current environment state |
+| GET | /health | Health check |
+| GET | /episode | Current episode statistics and trajectory |
+| GET | /metadata | Environment metadata |
+| GET | /schema | Action/observation schemas |
+| POST | /mcp | MCP JSON-RPC endpoint |
+
+## Setup & Usage
+
+### Quick Start with Docker
 ```bash
-# Build
-docker build -t clinical-triage-env ./clinical_triage_env
-
-# Run
-docker run -p 7860:7860 clinical-triage-env
+docker build -t clinical-triage-env .
+docker run -p 7860:7860 \
+  -e HF_TOKEN=your_token \
+  -e API_BASE_URL=https://router.huggingface.co/v1 \
+  -e MODEL_NAME=Qwen/Qwen2.5-72B-Instruct \
+  clinical-triage-env
 ```
 
-### Local Development
-
+### API Usage Examples
 ```bash
-cd clinical_triage_env
-pip install -r requirements.txt
-uvicorn server.main:app --host 0.0.0.0 --port 7860 --reload
-```
-
----
-
-## Usage
-
-### Reset Environment
-
-```bash
+# Reset to easy task
 curl -X POST http://localhost:7860/reset \
   -H "Content-Type: application/json" \
   -d '{"task": "basic_triage"}'
-```
 
-### Submit Triage Action
-
-```bash
+# Submit a triage action
 curl -X POST http://localhost:7860/step \
   -H "Content-Type: application/json" \
   -d '{
-    "esi_level": 1,
+    "esi_level": 2,
     "complaint_category": "cardiac",
-    "critical_flags": ["cardiac_arrest"],
+    "critical_flags": ["chest_pain"],
     "disposition": "admit_icu",
-    "reasoning": "Post-ROSC cardiac arrest requires immediate ICU admission."
+    "reasoning": "Patient presents with classic STEMI symptoms"
   }'
-```
 
-### Get Environment State
+# Check episode progress
+curl http://localhost:7860/episode
 
-```bash
+# Get current state
 curl http://localhost:7860/state
 ```
 
-### Health Check
-
+### Running inference.py
 ```bash
-curl http://localhost:7860/health
-```
-
----
-
-## Run Inference
-
-```bash
-# Set your API key
-export HF_TOKEN="your-huggingface-token"
-
-# Optionally override model
+export HF_TOKEN="your_hf_token"
+export API_BASE_URL="https://router.huggingface.co/v1"
 export MODEL_NAME="Qwen/Qwen2.5-72B-Instruct"
 
-# Run (server must be running on port 7860)
+# Full run against all 3 tasks
 python inference.py
-```
 
----
+# Dry run (no API key needed)
+python inference.py --dry-run
+```
 
 ## Baseline Scores
 
-| Task | Model | Score |
-|------|-------|-------|
-| `basic_triage` | Qwen2.5-72B-Instruct | ~0.85 |
-| `critical_flags` | Qwen2.5-72B-Instruct | ~0.62 |
-| `complex_multisystem` | Qwen2.5-72B-Instruct | ~0.40 |
-| `basic_triage` | GPT-4 | ~0.90 |
-| `critical_flags` | GPT-4 | ~0.68 |
-| `complex_multisystem` | GPT-4 | ~0.48 |
+| Task | Difficulty | Dry Run Score | Expected LLM Score |
+|------|------------|---------------|-------------------|
+| basic_triage | Easy 🟢 | 0.26 | 0.80–0.90 |
+| critical_flags | Medium 🟡 | 0.52 | 0.55–0.70 |
+| complex_multisystem | Hard 🔴 | 0.34 | 0.30–0.50 |
 
----
-
-## Running Tests
-
-```bash
-cd clinical_triage_env
-pytest tests/ -v
-```
-
----
+Note: Dry run uses hardcoded actions. Real LLM scores will be higher.
 
 ## Project Structure
-
 ```
 clinical_triage_env/
 ├── Dockerfile
 ├── openenv.yaml
 ├── README.md
 ├── requirements.txt
-├── inference.py                  ← Mandatory OpenEnv entry-point
-├── server/
-│   ├── __init__.py
-│   ├── main.py                   ← FastAPI app (/reset /step /state /health)
-│   ├── env.py                    ← Core environment logic
-│   ├── models.py                 ← Pydantic typed models
-│   ├── graders.py                ← Reward computation
-│   ├── tasks/
-│   │   ├── __init__.py           ← Task registry
-│   │   ├── task_easy.py
-│   │   ├── task_medium.py
-│   │   └── task_hard.py
-│   └── data/
-│       └── triage_cases.json     ← 15 synthetic patient cases
-└── tests/
-    └── test_env.py
+├── inference.py
+└── server/
+    ├── main.py        # FastAPI endpoints
+    ├── env.py         # ClinicalTriageEnv + EpisodeTracker
+    ├── models.py      # Pydantic typed models
+    ├── graders.py     # Reward computation
+    ├── tasks/
+    │   ├── task_easy.py
+    │   ├── task_medium.py
+    │   └── task_hard.py
+    └── data/
+        └── triage_cases.json  # 15 synthetic patient cases
 ```
 
----
-
-## Contributing / Extending
-
-### Adding New Cases
-Add entries to `server/data/triage_cases.json` following the schema:
-```json
-{
-  "id": "case_016",
-  "task": "basic_triage",
-  "note": "...",
-  "vitals": {"hr": 80, "bp": "120/80", "spo2": 98, "temp": 36.8, "rr": 16},
-  "arrival_mode": "walk-in",
-  "chief_complaint": "...",
-  "ground_truth": {
-    "esi_level": 4,
-    "category": "general",
-    "critical_flags": [],
-    "disposition": "discharge",
-    "weights": {"esi": 0.4, "category": 0.3, "flags": 0.0, "disposition": 0.3}
-  }
-}
-```
-
-### Adding New Tasks
-1. Create `server/tasks/task_new.py` with a config dict
-2. Register it in `server/tasks/__init__.py`
-3. Add matching cases to `triage_cases.json`
-4. Update `openenv.yaml`
-
----
+## Extending the Environment
+To extend this environment, simply add a new synthetic patient case dictionary into the `server/data/triage_cases.json` array. Ensure you format the `ground_truth` correctly according to the strict JSON standards required. For creating a completely new assessment domain, you can duplicate an existing task template from `server/tasks/task_easy.py` and modify its properties, weight configuration, or logic. Any specific custom grading criteria can be instantiated as a new task config filter parsing through `server/graders.py`.
 
 ## License
-
 MIT

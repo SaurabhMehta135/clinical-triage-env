@@ -10,6 +10,118 @@ from .graders import compute_reward
 from .models import TriageAction, TriageObservation, TriageReward
 from .tasks import load_task
 
+
+class EpisodeTracker:
+    """
+    Tracks full episode statistics and computes trajectory-aware
+    reward signals across all cases in a task.
+    """
+    
+    def __init__(self, task_name: str, total_cases: int):
+        self.task_name = task_name
+        self.total_cases = total_cases
+        self.step_rewards: list[float] = []
+        self.case_scores: list[dict] = []
+        self.start_time = None
+        self.end_time = None
+    
+    def start(self):
+        import time
+        self.start_time = time.time()
+    
+    def record_step(self, step: int, case_id: str, reward: float, 
+                    breakdown: dict):
+        self.step_rewards.append(reward)
+        self.case_scores.append({
+            "step": step,
+            "case_id": case_id,
+            "reward": reward,
+            "breakdown": breakdown
+        })
+    
+    def get_running_average(self) -> float:
+        if not self.step_rewards:
+            return 0.0
+        return sum(self.step_rewards) / len(self.step_rewards)
+    
+    def get_trend(self) -> str:
+        """Returns 'improving', 'declining', or 'stable'"""
+        if len(self.step_rewards) < 2:
+            return "stable"
+        recent = self.step_rewards[-2:]
+        if recent[-1] > recent[-2] + 0.05:
+            return "improving"
+        elif recent[-1] < recent[-2] - 0.05:
+            return "declining"
+        return "stable"
+    
+    def get_consistency_score(self) -> float:
+        """
+        Rewards agents that perform consistently well.
+        Low variance = high consistency score.
+        Formula: 1.0 - (std_dev / max_possible_std)
+        max_possible_std = 0.5 (for rewards in [0,1])
+        Returns 0.0 - 1.0
+        """
+        if len(self.step_rewards) < 2:
+            return 1.0
+        import statistics
+        std = statistics.stdev(self.step_rewards)
+        consistency = 1.0 - (std / 0.5)
+        return round(max(0.0, min(1.0, consistency)), 4)
+    
+    def get_partial_progress_signal(self) -> float:
+        """
+        Provides a reward signal based on partial episode completion.
+        Even if agent doesn't finish, partial progress is rewarded.
+        Formula: (cases_completed / total_cases) * avg_reward_so_far
+        Returns 0.0 - 1.0
+        """
+        if not self.step_rewards:
+            return 0.0
+        cases_done = len(self.step_rewards)
+        avg = self.get_running_average()
+        return round((cases_done / self.total_cases) * avg, 4)
+    
+    def get_final_episode_score(self) -> dict:
+        """
+        Computes comprehensive final episode statistics.
+        Called when episode is done.
+        """
+        import time
+        self.end_time = time.time()
+        duration = round(self.end_time - self.start_time, 2) \
+                   if self.start_time else 0.0
+        
+        avg = self.get_running_average()
+        consistency = self.get_consistency_score()
+        partial = self.get_partial_progress_signal()
+        
+        # Composite episode score:
+        # 70% raw average + 20% consistency + 10% completion bonus
+        completion_bonus = 0.1 if len(self.step_rewards) == self.total_cases \
+                           else 0.0
+        composite = (0.7 * avg) + (0.2 * consistency) + completion_bonus
+        composite = round(max(0.0, min(1.0, composite)), 4)
+        
+        return {
+            "episode_score": composite,
+            "avg_reward": round(avg, 4),
+            "consistency_score": consistency,
+            "partial_progress": partial,
+            "completion_bonus": completion_bonus,
+            "best_case": round(max(self.step_rewards), 4) \
+                         if self.step_rewards else 0.0,
+            "worst_case": round(min(self.step_rewards), 4) \
+                          if self.step_rewards else 0.0,
+            "trend": self.get_trend(),
+            "cases_completed": len(self.step_rewards),
+            "total_cases": self.total_cases,
+            "duration_seconds": duration,
+            "case_scores": self.case_scores
+        }
+
+
 # ── Data loading ─────────────────────────────────────────────────
 _DATA_DIR = pathlib.Path(__file__).resolve().parent / "data"
 _CASES: list[dict[str, Any]] | None = None
@@ -40,6 +152,7 @@ class ClinicalTriageEnv:
         self.history: list[dict[str, Any]] = []
         self.episode_rewards: list[float] = []
         self._done: bool = False
+        self.tracker = EpisodeTracker(task_name, len(self.cases))
 
     # ── helpers ───────────────────────────────────────────────────
 
@@ -64,14 +177,6 @@ class ClinicalTriageEnv:
             time_elapsed_minutes=self.current_step * 3,  # ~3 min per case
         )
 
-    def _check_trajectory_improvement(self) -> bool:
-        if len(self.episode_rewards) < 2:
-            return False
-        mid = len(self.episode_rewards) // 2
-        first_half = sum(self.episode_rewards[:mid]) / mid
-        second_half = sum(self.episode_rewards[mid:]) / (len(self.episode_rewards) - mid)
-        return second_half > first_half
-
     # ── public API ────────────────────────────────────────────────
 
     def reset(self, task_name: str | None = None) -> TriageObservation:
@@ -87,6 +192,10 @@ class ClinicalTriageEnv:
         self.history = []
         self.episode_rewards = []
         self._done = False
+        
+        self.tracker = EpisodeTracker(self.task_name, len(self.cases))
+        self.tracker.start()
+        
         return self._build_observation()
 
     def step(
@@ -119,6 +228,13 @@ class ClinicalTriageEnv:
             ground_truth=ground_truth,
             task_difficulty=task_diff,
             episode_rewards=self.episode_rewards
+        )
+
+        self.tracker.record_step(
+            step=self.current_step,
+            case_id=case["id"],
+            reward=reward.value,
+            breakdown=reward.breakdown
         )
 
         # Record history
@@ -162,23 +278,20 @@ class ClinicalTriageEnv:
             "case_id": case["id"],
             "task": self.task_name,
             "step": self.current_step,
+            "running_average": self.tracker.get_running_average(),
+            "trend": self.tracker.get_trend(),
+            "partial_progress": self.tracker.get_partial_progress_signal(),
+            "consistency_score": self.tracker.get_consistency_score(),
             "cumulative_reward": round(
                 sum(self.episode_rewards) / len(self.episode_rewards), 4
             ),
             "reward_breakdown": reward.breakdown,
             "reasoning_score": reward.breakdown.get("reasoning", None),
-            "trajectory_bonus": reward.breakdown.get("trajectory_bonus", 0.0),
             "cases_remaining": len(self.cases) - self.current_case_idx if not done else 0
         }
         
         if done:
-            info["episode_summary"] = {
-                "total_cases": len(self.cases),
-                "avg_reward": sum(self.episode_rewards) / len(self.episode_rewards) if self.episode_rewards else 0.0,
-                "best_case": max(self.episode_rewards) if self.episode_rewards else 0.0,
-                "worst_case": min(self.episode_rewards) if self.episode_rewards else 0.0,
-                "trajectory_improved": self._check_trajectory_improvement()
-            }
+            info["episode_summary"] = self.tracker.get_final_episode_score()
 
         return obs, reward, done, info
 
@@ -201,4 +314,9 @@ class ClinicalTriageEnv:
                 if self.episode_rewards
                 else None
             ),
+            "running_average": self.tracker.get_running_average(),
+            "trend": self.tracker.get_trend(),
+            "partial_progress": self.tracker.get_partial_progress_signal(),
+            "consistency_score": self.tracker.get_consistency_score(),
+            "cases_completed": len(self.tracker.step_rewards)
         }
